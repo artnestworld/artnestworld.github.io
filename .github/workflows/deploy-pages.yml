@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_ART_WALL_ENDPOINT: ${{ vars.ART_WALL_ENDPOINT }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -38,6 +39,9 @@ jobs:
       - name: Check TypeScript
         run: npm run typecheck
 
+      - name: Check gallery backend logic
+        run: node --test tests/art-wall-backend.test.cjs
+
       - name: Build static export
         run: |
           npm run build
@@ -50,6 +54,7 @@ jobs:
           test -f out/stay/index.html
           test -f out/cafe/index.html
           test -f out/walks/index.html
+          test -f out/your-gallery/index.html
           test -f out/.nojekyll
           cmp CNAME out/CNAME
 

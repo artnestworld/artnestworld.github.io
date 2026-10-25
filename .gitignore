@@ -3,5 +3,7 @@ node_modules/
 out/
 *.tsbuildinfo
 .env*
+!.env.example
+.next-gallery-check/
 .next-build/
 .next-pages-check/

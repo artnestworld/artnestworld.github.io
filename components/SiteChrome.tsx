@@ -1,8 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { ArrowUpRight, Menu, X, Instagram } from 'lucide-react';
+import { ArrowUpRight, ImagePlus } from 'lucide-react';
 export const instagram = 'https://www.instagram.com/sandeepa_vithanage/';
-export function Header() { const path = usePathname(); const [open,setOpen] = useState(false); return <header className="site-header"><Link className="wordmark" href="/" aria-label="ArtNestWorld home">artnest<span>world</span><i>✳</i></Link><button className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="navigation" onClick={()=>setOpen(!open)}>{open ? <X/> : <Menu/>}</button><nav id="navigation" className={open?'navigation open':'navigation'}>{[['/','Home'],['/stay','Stay'],['/cafe','Cafe'],['/walks','Walks']].map(([href,label])=><Link key={href} href={href} aria-current={path===href?'page':undefined} onClick={()=>setOpen(false)}>{label}</Link>)}<Link href="/#our-story" onClick={()=>setOpen(false)}>Our story</Link></nav><a className="header-cta" href={instagram} target="_blank" rel="noreferrer">Come say hello <ArrowUpRight size={16}/></a></header>; }
-export function Footer() { return <footer><div className="footer-top"><Link className="wordmark" href="/">artnest<span>world</span><i>✳</i></Link><p>A place to stay. A space to create.<br/>A world to wander.</p><a href={instagram} target="_blank" rel="noreferrer"><Instagram size={18}/> Follow the little moments <ArrowUpRight size={16}/></a></div><div className="footer-bottom"><span>© {new Date().getFullYear()} ArtNestWorld</span><span>Made with a little art & a lot of heart.</span><nav><Link href="/stay">Stay</Link><Link href="/cafe">Cafe</Link><Link href="/walks">Walks</Link></nav></div></footer>; }
+const destinations = [['/', 'Home'], ['/stay/', 'Stay'], ['/cafe/', 'Cafe'], ['/walks/', 'Walks'], ['/your-gallery/', 'Your gallery']];
+export function Header() {
+  const path = usePathname();
+  if (path?.startsWith('/your-gallery')) return null;
+  return <header className={`site-header bento-site-header${path === '/' ? ' home-site-header' : ''}`}><Link className="wordmark" href="/" aria-label="ArtNestWorld home">artnest<span>world</span><i>✳</i></Link><nav className="site-links" aria-label="Main navigation">{destinations.map(([href, label]) => <Link key={href} href={href} aria-current={(path?.replace(/\/$/, '') || '/') === (href.replace(/\/$/, '') || '/') ? 'page' : undefined}>{label}</Link>)}</nav><Link className="site-add-art" href="/your-gallery/#share-art"><ImagePlus size={15} /><span>Add your art</span></Link></header>;
+}
+export function Footer() {
+  const path = usePathname();
+  if (path?.startsWith('/your-gallery')) return null;
+  return <footer className="site-footer"><span>© {new Date().getFullYear()} ArtNestWorld</span><span className="site-footer-note">Made with a little art & a lot of heart.</span><nav aria-label="Footer navigation"><Link href="/#our-story">Our story</Link><a href={instagram} target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={13} /></a></nav></footer>;
+}

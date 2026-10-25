@@ -14,8 +14,14 @@ The photographs are illustrative Unsplash images, not photos of the client’s p
 
 Confirm the apartment amenities, guest capacity, booking policies, prices, address, cafe menu, opening hours, and walk schedule with the client. None of these unconfirmed details are advertised as facts. The enquiry form prepares a message to copy and send via the supplied artist Instagram; it does not submit or reserve a booking. Change that contact destination in `components/SiteChrome.tsx` when the client provides one.
 
-Visual research: https://www.artosanstudio.com/about . Fonts: DM Sans and Kalam from Google Fonts, with local fallbacks. No backend or payment integration is included.
+Visual research: https://www.artosanstudio.com/about . Fonts: DM Sans and Kalam from Google Fonts, with local fallbacks. No booking backend or payment integration is included. The optional gallery backend is documented below.
 
+
+## Your gallery prototype
+
+The homepage, Stay, Cafe, Walks, journal stories, and fallback page share the rounded bento design in `app/bento.css`. The homepage has three full-card destination links for Stay, Cafe, and Walks. Shared navigation/footer tiles live in `components/SiteChrome.tsx`; the gallery retains its own denser artwork canvas and upload control.
+
+Visit `/your-gallery/` to try the mobile artwork wall. It supports in-browser image optimization, optional manual/approximate phone location, QR venue prefills, and an explicit local preview when no backend is configured. For the anonymous Google Sheets/Drive connection, deployment instructions, acceptance checks, and prototype limits, see [google-apps-script/README.md](google-apps-script/README.md). The Google endpoint must be deployed and configured before public submissions can persist.
 
 ## GitHub Pages deployment
 
