@@ -2,13 +2,15 @@ export type Artwork = { id: string; artist: string; title: string; place: string
 
 // Re-encoding also avoids publishing the original file's embedded metadata.
 export async function optimizeArtwork(file: File) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Please choose a JPG, PNG, or WebP image. For iPhone HEIC photos, export as JPG first.');
-  if (file.size > 15 * 1024 * 1024) throw new Error('Please choose an image smaller than 15 MB.');
+  // Camera photos arrive as JPEG, HEIC or sometimes with no type at all. Try to decode
+  // anything the browser can open; it is re-encoded to WebP/JPEG below either way.
+  if (file.type && !file.type.startsWith('image/')) throw new Error('Please choose a photo.');
+  if (file.size > 25 * 1024 * 1024) throw new Error('Please choose a photo smaller than 25 MB.');
   const url = URL.createObjectURL(file);
   const img = new Image();
   try {
-    await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error('This image could not be opened. Please try another.')); img.src = url; });
-    if (img.naturalWidth * img.naturalHeight > 40000000) throw new Error('Please choose an image under 40 megapixels.');
+    await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error('This photo could not be opened. Please try another, or take a new one.')); img.src = url; });
+    if (img.naturalWidth * img.naturalHeight > 110000000) throw new Error('This photo is too large. Please try a smaller one.');
     async function encode(edge: number, limit: number) {
       const canvas = document.createElement('canvas');
       const ratio = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));

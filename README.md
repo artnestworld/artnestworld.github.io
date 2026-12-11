@@ -8,20 +8,21 @@ Run `npm install`, then `npm run dev`. Open http://localhost:3000.
 
 Run `npm run typecheck` and `npm run build` to validate. The build exports a static website to `out/`, suitable for GitHub Pages. Deploy the contents of `out/` (including `_next`) and include `.nojekyll`.
 
-## Content before launch
+## Design and content
 
-The photographs are illustrative Unsplash images, not photos of the client’s premises. Replace `public/images/` with approved client photos. The homepage uses public/images/home-placeholder.jpg as a dummy image; replace it with the approved client photograph. Journal entries are starter editorial content, not reports of real events.
+Paper, ink and watercolour, taken from Sandeepa Vithanage's own work: warm off-white background, Tenor Sans (headings) + Fraunces (reading text and italic accents) + Inter Tight (UI), dry-brush highlights (`public/images/brush-*.svg`; wrap words in `*stars*` in a page title to paint one), and his Red Mosque oxide red (`--red`) as the single accent. All styles live in `app/globals.css`.
 
-Confirm the apartment amenities, guest capacity, booking policies, prices, address, cafe menu, opening hours, and walk schedule with the client. None of these unconfirmed details are advertised as facts. The enquiry form prepares a message to copy and send via the supplied artist Instagram; it does not submit or reserve a booking. Change that contact destination in `components/SiteChrome.tsx` when the client provides one.
+- **Copy, links and artwork** are in `lib/site.ts`, including the Instagram accounts (`social`, `galleries`) and the café reels shown on the Café page (`cafeReels`: paste the code from a reel's link, `instagram.com/reel/<code>/`). Reels use Instagram's official embed frame, which loads only when scrolled into view. The three homepage gates (Stay, Café, Walks) and their pages come from the `streams` list there.
+- **Homepage** is only the logo and three white 3D arches with double doors that open on hover; clicking one flies the camera through its doorway, then the page fades in (`components/Arches3D.tsx`, `components/ArrivalFade.tsx`, built with three.js), with no header or footer. three.js loads only on the homepage; if a browser has no WebGL, the page falls back to flat arches.
+- **Artwork** by Sandeepa Vithanage (from his Art'o'San Studio site) is self-hosted in `public/art/`, at 1000px and 1800px wide. To add one, save both sizes as `<name>-1000.jpg` / `<name>-1800.jpg` and add it to `art` in `lib/site.ts`.
+- `public/images/deckle.svg` is the torn-paper mask used on artwork edges.
+- Stay amenities, prices, café menu and hours, and walk dates are deliberately not stated. Confirm them with the client before adding.
 
-Visual research: https://www.artosanstudio.com/about . Fonts: DM Sans and Kalam from Google Fonts, with local fallbacks. No booking backend or payment integration is included. The optional gallery backend is documented below.
+## The Wall (`/your-gallery/`)
 
+Guests tap **Snap & pin your art**, which opens the phone camera directly. After the photo they see a bottom sheet with optional name and title fields and one **Pin it to the wall** button. Photos are resized and re-encoded in the browser (any format the browser can open, including iPhone HEIC in Safari), so original EXIF/GPS data is never uploaded. QR links ending in `#share-art` open the sheet straight away, and `?place=ArtNest%20Cafe` tags the drawing with a place.
 
-## Your gallery prototype
-
-The homepage, Stay, Cafe, Walks, journal stories, and fallback page share the rounded bento design in `app/bento.css`. The homepage has three full-card destination links for Stay, Cafe, and Walks. Shared navigation/footer tiles live in `components/SiteChrome.tsx`; the gallery retains its own denser artwork canvas and upload control.
-
-Visit `/your-gallery/` to try the mobile artwork wall. It supports in-browser image optimization, optional manual/approximate phone location, QR venue prefills, and an explicit local preview when no backend is configured. For the anonymous Google Sheets/Drive connection, deployment instructions, acceptance checks, and prototype limits, see [google-apps-script/README.md](google-apps-script/README.md). The Google endpoint must be deployed and configured before public submissions can persist.
+Without a backend the wall runs in a clearly labelled preview mode (on-device only). Connecting it to Google Sheets and Drive is described in [google-apps-script/README.md](google-apps-script/README.md).
 
 ## GitHub Pages deployment
 

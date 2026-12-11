@@ -1,5 +1,36 @@
 'use client';
 import { useState } from 'react';
-import { ArrowUpRight, Copy, Check } from 'lucide-react';
-import { instagram } from './SiteChrome';
-export function InquiryForm(){const [message,setMessage]=useState('');const [copied,setCopied]=useState(false);const [error,setError]=useState('');return <form className="inquiry-form" onSubmit={event=>{event.preventDefault();const data=new FormData(event.currentTarget);if(String(data.get('departure'))<=String(data.get('arrival'))){setError('Please choose a check-out date after your check-in date.');return;}setError('');setCopied(false);setMessage(`Hello ArtNestWorld! I’m ${data.get('name')}. I’d like to enquire about an apartment stay from ${data.get('arrival')} to ${data.get('departure')} for ${data.get('guests')} guest(s). ${data.get('notes') || ''}`);}}><div className="form-grid"><label>Your name<input name="name" required autoComplete="name" placeholder="How should we call you?"/></label><label>Guests<select name="guests" defaultValue="2">{[1,2,3,4,5,6].map(n=><option value={n} key={n}>{n} {n===1?'guest':'guests'}</option>)}</select></label><label>Check-in<input name="arrival" type="date" required min={new Date().toLocaleDateString('en-CA')}/></label><label>Check-out<input name="departure" type="date" required min={new Date().toLocaleDateString('en-CA')}/></label></div><label>A little about your stay<textarea name="notes" rows={3} placeholder="Any questions or things we should know?"/></label><p className="form-note">Prepare your enquiry below, then send it to the artist on Instagram. Availability and prices are confirmed directly; this form doesn’t reserve a stay.</p><button className="button primary" type="submit">Prepare my enquiry <ArrowUpRight size={18}/></button>{error&&<p role="alert" className="error">{error}</p>}{message&&<div className="enquiry-result" role="status"><h3>Your enquiry is ready.</h3><p>{message}</p><div className="result-actions"><button type="button" className="button secondary" onClick={async()=>{try{await navigator.clipboard.writeText(message);setCopied(true);}catch{setError('Please select and copy the enquiry text above.');}}}>{copied?<Check size={17}/>:<Copy size={17}/>} {copied?'Copied':'Copy enquiry'}</button><a className="button primary" href={instagram} target="_blank" rel="noreferrer">Open Instagram <ArrowUpRight size={18}/></a></div></div>}</form>}
+
+export function InquiryForm({ to }: { to: { name: string; url: string } }) {
+  const [message, setMessage] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
+  const today = new Date().toLocaleDateString('en-CA');
+  return <form className="enquiry" onSubmit={event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    if (String(data.get('departure')) <= String(data.get('arrival'))) { setError('Please choose a check-out date after your check-in date.'); return; }
+    setError(''); setCopied(false);
+    const notes = String(data.get('notes') || '').trim();
+    setMessage(`Hello! I’m ${data.get('name')}. I’d like to ask about staying at ArtNEST Gallery Stay from ${data.get('arrival')} to ${data.get('departure')}, for ${data.get('guests')} ${data.get('guests') === '1' ? 'guest' : 'guests'}.${notes ? ` ${notes}` : ''}`);
+  }}>
+    <div className="field-row">
+      <label>Your name<input name="name" required autoComplete="name" /></label>
+      <label>Guests<select name="guests" defaultValue="2">{[1, 2, 3, 4, 5, 6].map(n => <option value={n} key={n}>{n}</option>)}</select></label>
+    </div>
+    <div className="field-row">
+      <label>Check-in<input name="arrival" type="date" required min={today} /></label>
+      <label>Check-out<input name="departure" type="date" required min={today} /></label>
+    </div>
+    <label>Anything else? <span className="optional">optional</span><textarea name="notes" rows={2} /></label>
+    <button className="button" type="submit">Write my message</button>
+    {error && <p role="alert" className="error">{error}</p>}
+    {message && <div className="enquiry-result" role="status">
+      <p>{message}</p>
+      <div className="link-row">
+        <button type="button" className="ink-link" onClick={async () => { try { await navigator.clipboard.writeText(message); setCopied(true); } catch { setError('Please select and copy the message above.'); } }}>{copied ? 'Copied ✓' : 'Copy message'}</button>
+        <a className="ink-link" href={to.url} target="_blank" rel="noreferrer">Send to {to.name} ↗</a>
+      </div>
+    </div>}
+  </form>;
+}

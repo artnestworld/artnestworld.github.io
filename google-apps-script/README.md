@@ -2,9 +2,7 @@
 
 The static page is `/your-gallery/`. Without an endpoint it is a clearly labelled, in-memory preview: artwork disappears on reload and nothing is uploaded. No Google connection has been deployed by this change.
 
-The gallery opens onto a responsive bento artwork wall, with the upload form in an accessible dialog. QR links ending in `#share-art` open that dialog automatically. The disconnected preview includes 12 original local SVG studies, labelled as a preview collection, rather than pretending to show visitor submissions. These samples are not shown when a real backend is configured. The sample generator is `scripts/generate-gallery-studies.cjs`.
-
-Navigation, gallery title, and footer are tiles in the same bento canvas on this route. A compact “Add your art” button sits at the top right of the navigation tile. Clicking or tapping artwork opens the full artwork dialog with creator and any shared country; there is no enlarged hover preview. Country is optional and self-reported in the upload form, never inferred from GPS. For an already deployed nine-column spreadsheet, run `addCountryColumn()` once and redeploy the script; new setups include `country` in column J.
+The page is a pinned-paper wall with a floating **Snap & pin your art** button that opens the phone camera. Name and title are optional: the page sends `A guest` / `Untitled` when they're blank, so the backend below works unchanged. Pressing **Pin it to the wall** is the consent step (the wording sits directly above the button). Country and GPS location are no longer collected, and the backend accepts them as empty.
 
 ## Google setup (client-owned account)
 
@@ -35,7 +33,7 @@ The `place` parameter prefills an editable public label. It is not proof of atte
 ## Prototype limits and choices
 
 - No login and no approval: successfully stored work is immediately visible. There is no content moderation or account identity verification.
-- Original files are not uploaded. The browser creates a WebP (JPEG fallback) display copy up to 1600 px / 450 KB and a thumbnail up to 480 px / 55 KB, preserves proportions, never upscales, and flattens transparent areas to white. Canvas re-encoding avoids copying original EXIF/GPS metadata. PNG/JPG/WebP input only; HEIC and animated formats are not supported.
+- Original files are not uploaded. The browser creates a WebP (JPEG fallback) display copy up to 1600 px / 450 KB and a thumbnail up to 480 px / 55 KB, preserves proportions, never upscales, and flattens transparent areas to white. Canvas re-encoding avoids copying original EXIF/GPS metadata. Any photo the browser can decode is accepted (camera JPEG, PNG, WebP, and HEIC in Safari); animated images become a still frame.
 - The backend checks body size, required fields, consent, image signatures, and byte limits. It does not fully decode images or enforce pixel dimensions independently. Client checks can be bypassed.
 - Honeypot plus a **global 40-submissions-per-UTC-day cap**, under a script lock, are basic storage controls, not comprehensive spam prevention. There is no reliable per-person limit without identity; attackers can consume the daily cap or Google quotas. Add stronger abuse controls before a high-traffic launch.
 - Private Drive images are returned as data URLs by Apps Script. Ordinary Drive sharing links and undocumented thumbnail URLs are not used. Public responses expose only visible artwork data and no Drive IDs or private sheet data. Responses contain up to 24 latest visible thumbnails; larger images load on demand. There is no pagination or older-artwork browsing yet.

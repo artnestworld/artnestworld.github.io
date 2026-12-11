@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import ArtWall from '@/components/ArtWall';
-import './wall.css';
 
-export const metadata: Metadata = { title: 'Your gallery', description: 'Leave a little art behind. Share your artwork with the ArtNestWorld community.' };
-export default function GalleryPage() { return <main id="main"><ArtWall /></main>; }
+export const metadata: Metadata = { title: 'The Wall', description: 'Sketches and drawings left behind by guests at ArtNest. Snap yours and pin it to the wall.' };
+export default function WallPage() { return <main id="main" className="wall-page"><ArtWall /></main>; }

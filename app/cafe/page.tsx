@@ -1,3 +1,3 @@
-import { ExperiencePage } from '@/components/ExperiencePage';
-export const metadata = { title: 'Cafe' };
-export default function Page(){return <ExperiencePage type="cafe"/>}
+import { StreamPage } from '@/components/StreamPage';
+export const metadata = { title: 'Café & Bakery' };
+export default function Page() { return <StreamPage slug="cafe" />; }
