@@ -143,6 +143,8 @@ h2 em {
 .arches.is-flying .arch-links { pointer-events: none; }
 .arch-veil { position: fixed; inset: 0; z-index: 100; background: var(--paper); opacity: 0; pointer-events: none; }
 .is-column .arch-name { left: calc(100% + 26px); top: 50%; transform: translateY(-50%); font-size: 22px; background-position: 0 100%; }
+/* phones: the middle arch sits on the right, so its name goes on the left */
+.is-column .arch-link.is-left .arch-name { left: auto; right: calc(100% + 26px); background-position: 100% 100%; }
 .arch-link:hover .arch-name, .arch-link:focus-visible .arch-name { background-size: 70% .18em; color: var(--red); }
 .arch-link:focus-visible { outline: none; }
 .arch-link:focus-visible .arch-name { outline: 2px solid var(--red); outline-offset: 6px; }

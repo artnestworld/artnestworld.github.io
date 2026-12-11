@@ -2,25 +2,30 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { buildClassicalArch, W, H, D, SPRING, RI } from './classicalArch';
+import { buildFloatingRock, ROCK_DEPTH } from './floatingRock';
 export type ArchGate = { slug: string; name: string };
 type Rect = { x: number; y: number; w: number; h: number };
 type Mode = 'loading' | '3d' | 'flat';
 
 /*
-  Three white arches in three.js. Each is a thick round-topped portal on two
-  low steps, closed by a pair of white double doors that swing open on hover. A click
+  Three white classical arches in three.js (modelled in classicalArch.ts):
+  fluted Ionic columns carrying a moulded arch, on one low step, closed by a
+  pair of white double doors that come ajar on hover. Each stands on its own
+  small floating rock (floatingRock.ts); there is no floor. A click
   flies the camera through the doorway before the page opens.
   All three are turned to face the camera. The real links are HTML laid over each arch, so
   keyboard, screen readers and right-click all work; the canvas is decoration.
   three.js is imported on demand, so it loads only on the homepage.
 */
 
-// Arch size in scene units
-// A round-topped arch with an even band: the outer curve follows the inner one.
-const W = 2.1, OW = 1.4, R = OW / 2, SPRING = 2.0, H = SPRING + W / 2, D = 0.5;
-const BASE = 0.28; // height of the two steps under each arch
-// Double doors: each leaf fills half the opening, hinged at the outer edge
-const RR = R - 0.025, GAP = 0.012, DOOR_T = 0.08, DOOR_Z = -0.04, LEAF = RR - GAP;
+// Arch size comes from classicalArch.ts, in scene units
+// Each arch stands on its own small floating rock, with no floor below
+const ROCK_W = W / 2 + 0.25, ROCK_D = D / 2 + 0.38; // half-width and half-depth of its top
+const LOW = -ROCK_DEPTH;                            // lowest point of the rock
+const TALL = H - LOW;                               // arch and rock together
+// Double doors: each leaf fills half the opening, hinged just inside the columns
+const RR = RI - 0.012, GAP = 0.012, DOOR_T = 0.07, DOOR_Z = -0.02, LEAF = RR - GAP;
 
 export function Arches3D({ gates }: { gates: ArchGate[] }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -51,7 +56,7 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
     let cleanup = () => {};
 
     (async () => {
-      const THREE = await import('three');
+      const [THREE, { mergeGeometries, mergeVertices }] = await Promise.all([import('three'), import('three/addons/utils/BufferGeometryUtils.js')]);
       if (disposed || !canvasRef.current || !stage.current) return;
       const canvas = canvasRef.current, host = stage.current;
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,7 +77,8 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
 
       const scene = new THREE.Scene();
       // A long lens from further back keeps the outer arches square, not leaning.
-      const camera = new THREE.PerspectiveCamera(17, 1, 0.1, 200);
+      const FOV = 17;
+      const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
 
       // Soft daylight from the front left: front faces read pure white, the
       // reveals and right-hand sides fall into gentle grey.
@@ -85,22 +91,9 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
       scene.add(sun, sun.target);
 
       // --- shapes, shared by all three arches
-      const outline = new THREE.Shape();
-      outline.moveTo(-W / 2, 0);
-      outline.lineTo(-R, 0);
-      outline.lineTo(-R, SPRING);
-      outline.absarc(0, SPRING, R, Math.PI, 0, true);
-      outline.lineTo(R, 0);
-      outline.lineTo(W / 2, 0);
-      outline.lineTo(W / 2, SPRING);
-      outline.absarc(0, SPRING, W / 2, 0, Math.PI, false);
-      outline.closePath();
-      const archGeo = new THREE.ExtrudeGeometry(outline, { depth: D, curveSegments: 72, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 4 });
-      archGeo.translate(0, 0, -D / 2);
-      const step1 = new THREE.BoxGeometry(W + 0.44, 0.15, D + 0.44);
-      step1.translate(0, -0.075, 0);
-      const step2 = new THREE.BoxGeometry(W + 0.86, 0.13, D + 0.86);
-      step2.translate(0, -0.15 - 0.065, 0);
+      const archGeo = buildClassicalArch(THREE, g => mergeGeometries(g, false));
+      // a different rock under each arch
+      const rocks = gatesRef.current.map((_, i) => buildFloatingRock(THREE, { merge: g => mergeGeometries(g, false), weld: g => mergeVertices(g) }, ROCK_W, ROCK_D, 11 + i * 29));
       // One door leaf, drawn in the arch's coordinates then moved so its hinge
       // (the outer edge) sits at x = 0, ready to swing.
       const leafGeo = (side: -1 | 1) => {
@@ -121,23 +114,33 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
       };
       const leftLeafGeo = leafGeo(-1), rightLeafGeo = leafGeo(1);
       // raised panels and a small round knob on each leaf
-      const lowPanel = new THREE.BoxGeometry(LEAF - 0.2, 1.3, 0.026);
-      const highPanel = new THREE.BoxGeometry(LEAF - 0.2, 0.42, 0.026);
+      const lowPanel = new THREE.BoxGeometry(LEAF - 0.22, 1.45, 0.024);
+      const highPanel = new THREE.BoxGeometry(LEAF - 0.22, 0.6, 0.024);
       const knobGeo = new THREE.SphereGeometry(0.036, 24, 14);
-      const groundGeo = new THREE.PlaneGeometry(1, 1);
-      groundGeo.rotateX(-Math.PI / 2);
 
       const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0 });
-      const shadowMat = new THREE.ShadowMaterial({ color: 0x3b3223, opacity: 0.13 });
+      // warm pale stone, a shade darker than the arch
+      const stone = new THREE.MeshStandardMaterial({ color: 0xe9e2d6, roughness: 1, metalness: 0 });
       type Group = InstanceType<typeof THREE.Group>;
-      type ArchState = { slot: Group; body: Group; ground: InstanceType<typeof THREE.Mesh>; left: Group; right: Group; z: number; ry: number; rx: number; open: number };
-      const arches: ArchState[] = gatesRef.current.map(() => {
+      type Float = { mesh: InstanceType<typeof THREE.Mesh>; y: number; phase: number; speed: number };
+      type ArchState = { slot: Group; body: Group; left: Group; right: Group; open: number; floats: Float[] };
+      const arches: ArchState[] = gatesRef.current.map((_, i) => {
         const slot = new THREE.Group();
         const body = new THREE.Group();
         const arch = new THREE.Mesh(archGeo, white);
-        const s1 = new THREE.Mesh(step1, white);
-        const s2 = new THREE.Mesh(step2, white);
-        for (const m of [arch, s1, s2]) { m.castShadow = true; m.receiveShadow = true; }
+        const rock = new THREE.Mesh(rocks[i].rock, stone);
+        // the loose pebbles under the rock, each bobbing and turning on its own
+        const floats: Float[] = rocks[i].pebbles.map((pb, j) => {
+          const mesh = new THREE.Mesh(pb.geo, stone);
+          mesh.position.set(pb.x, pb.y, pb.z);
+          mesh.castShadow = true;
+          body.add(mesh);
+          return { mesh, y: pb.y, phase: i * 2.1 + j * 1.7, speed: 0.75 + j * 0.18 };
+        });
+        // The arch casts shadows but doesn't take its own: its fine mouldings
+        // would speckle (shadow acne). Its shading comes from the light alone.
+        arch.castShadow = true;
+        rock.castShadow = true; rock.receiveShadow = true;
         const leaves = ([-1, 1] as const).map(side => {
           const hinge = new THREE.Group();
           hinge.position.set(side * RR, 0, DOOR_Z);
@@ -149,20 +152,17 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
           };
           const parts = [
             part(side < 0 ? leftLeafGeo : rightLeafGeo),
-            part(lowPanel, mid, 0.3 + 0.65, DOOR_T / 2 + 0.013),
-            part(highPanel, mid, 1.8 + 0.21, DOOR_T / 2 + 0.013),
-            part(knobGeo, -side * (LEAF - 0.09), 1.12, DOOR_T / 2 + 0.04),
+            part(lowPanel, mid, 0.3 + 1.45 / 2, DOOR_T / 2 + 0.012),
+            part(highPanel, mid, 1.98 + 0.3, DOOR_T / 2 + 0.012),
+            part(knobGeo, -side * (LEAF - 0.09), 1.2, DOOR_T / 2 + 0.04),
           ];
           for (const m of parts) { m.castShadow = true; m.receiveShadow = true; hinge.add(m); }
           return hinge;
         });
-        body.add(arch, s1, s2, ...leaves);
-        const ground = new THREE.Mesh(groundGeo, shadowMat);
-        ground.position.y = -BASE;
-        ground.receiveShadow = true;
-        slot.add(ground, body);
+        body.add(arch, rock, ...leaves);
+        slot.add(body);
         scene.add(slot);
-        return { slot, body, ground, left: leaves[0], right: leaves[1], z: 0, ry: 0, rx: 0, open: 0 };
+        return { slot, body, left: leaves[0], right: leaves[1], open: 0, floats };
       });
 
       // --- layout: a row on wide screens, a column with labels beside on tall ones
@@ -170,6 +170,10 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
       const camDir = new THREE.Vector3();
       let camDist = 10;
       const cam = { x: 0, y: 0 };
+      // Hover: the lens narrows a touch and the view settles a hair toward
+      // that arch, slowly, as if you'd stopped to look. The arches stay put.
+      const focus = { x: 0, y: 0, d: 0 };
+      const aim = new THREE.Vector3();
 
       const layout = () => {
         const w = host.clientWidth, h = host.clientHeight;
@@ -177,41 +181,42 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         const tall = w / h < 0.8;
-        const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
         if (tall) {
-          const gap = 4.4;
-          arches.forEach((a, i) => { a.slot.position.set(-1.15, (1 - i) * gap, 0); a.ground.scale.set(4.8, 1, 3.2); });
-          camTarget.set(0, H / 2 - 0.1, 0);
-          camDir.set(0, 0.3, 1).normalize();
-          camDist = Math.max(2.6 / (tan * camera.aspect), (gap + H / 2 + 0.6) / tan);
+          // A zigzag down the screen: left, right, left, with each name on the
+          // free side. Being staggered, the arches can sit closer together
+          // vertically, so they fill more of a phone screen.
+          const gap = TALL * 0.8, side = 1.32;
+          arches.forEach((a, i) => { a.slot.position.set(i % 2 ? side : -side, (1 - i) * gap, 0); });
+          camTarget.set(0, (H + LOW) / 2, 0);
+          camDir.set(0, 0.22, 1).normalize();
+          camDist = Math.max((side + ROCK_W + 0.15) / (tan * camera.aspect), (gap + TALL / 2 + 0.3) / tan);
         } else {
-          const gap = 3.55;
-          arches.forEach((a, i) => { a.slot.position.set((i - 1) * gap, 0, 0); a.ground.scale.set(gap, 1, 16); });
-          camTarget.set(0, H / 2 - 0.22, 0);
-          camDir.set(0, 0.26, 1).normalize();
-          camDist = Math.max((gap + W / 2 + 1.15) / (tan * camera.aspect), (H / 2 + 0.95) / tan);
+          const gap = 3.6;
+          arches.forEach((a, i) => { a.slot.position.set((i - 1) * gap, 0, 0); });
+          camTarget.set(0, (H + LOW) / 2 - 0.15, 0);
+          camDir.set(0, 0.2, 1).normalize();
+          camDist = Math.max((gap + W / 2 + 1.15) / (tan * camera.aspect), (TALL / 2 + 0.75) / tan);
         }
-        // In a column, each arch gets a small patch of ground and the light comes
-        // more from the front, so an upper arch's shadow lands behind the next
-        // arch's patch instead of on it, and nothing falls under the names.
+        // Light from the upper left front: the arch's shadow falls on its own
+        // rock top; with no floor there are no long shadows.
         if (tall) sun.position.set(-3, 10, 9).add(camTarget);
         else sun.position.set(-6, 10, 8).add(camTarget);
         sun.target.position.copy(camTarget);
         const sc = sun.shadow.camera;
-        sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 60;
+        // fit the shadow map snugly round the arches, for crisper shadows
+        const reach = tall ? 15 : 9.5;
+        sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach; sc.near = 1; sc.far = 60;
         sc.updateProjectionMatrix();
         placeCamera();
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
 
-        // Turn every arch to face the camera (at rest, ignoring the mouse
-        // drift). The shadow ground under each one turns back, so the
-        // patches still line up with each other.
+        // Turn every arch to face the camera (at rest, ignoring the mouse drift).
         const eye = camDir.clone().multiplyScalar(camDist).add(camTarget);
         for (const a of arches) {
           const p = a.slot.position;
           a.slot.rotation.y = Math.atan2(eye.x - p.x, eye.z - p.z);
-          a.ground.rotation.y = -a.slot.rotation.y;
           a.slot.updateMatrixWorld(true);
         }
 
@@ -219,7 +224,7 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
         const v = new THREE.Vector3();
         const next = arches.map(a => {
           let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-          for (const cx of [-(W + 0.86) / 2, (W + 0.86) / 2]) for (const cy of [-BASE, H + 0.04]) for (const cz of [-(D + 0.86) / 2, (D + 0.86) / 2]) {
+          for (const cx of [-ROCK_W, ROCK_W]) for (const cy of [LOW, H]) for (const cz of [-ROCK_D, ROCK_D]) {
             v.set(cx, cy, cz).applyMatrix4(a.slot.matrixWorld).project(camera);
             const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
             x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
@@ -237,10 +242,13 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
       };
 
       const placeCamera = () => {
+        aim.set(camTarget.x + focus.x * 0.012, camTarget.y + focus.y * 0.012, camTarget.z);
         camera.position.copy(camDir).multiplyScalar(camDist).add(camTarget);
         camera.position.x += cam.x;
         camera.position.y += cam.y;
-        camera.lookAt(camTarget);
+        const fov = FOV * (1 - 0.02 * focus.d);
+        if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+        camera.lookAt(aim);
       };
 
       // --- animation, which runs only while something is still moving
@@ -271,21 +279,21 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
           return from + d * k;
         };
 
-        const p = pointer.current, rs = rectsRef.current;
+        const p = pointer.current;
         if (flight) {
           const t = Math.min(1, (now - flight.start) / FLY_MS), e = inOut(t);
           // A curve from where the camera is to a point in front of the arch,
           // ending straight through the middle of the doorway.
           const slot = arches[flight.i].slot;
-          slot.localToWorld(front.set(0, 1.2, 3.4));
-          slot.localToWorld(through.set(0, 1.15, -2.4));
-          slot.localToWorld(lookAt.set(0, 1.15, -9));
+          slot.localToWorld(front.set(0, 1.45, 3.6));
+          slot.localToWorld(through.set(0, 1.4, -2.4));
+          slot.localToWorld(lookAt.set(0, 1.4, -9));
           const u = 1 - e;
           camera.position.set(0, 0, 0)
             .addScaledVector(flight.from, u * u)
             .addScaledVector(front, 2 * u * e)
             .addScaledVector(through, e * e);
-          look.copy(camTarget).lerp(lookAt, Math.min(1, e * 1.5));
+          look.copy(aim).lerp(lookAt, Math.min(1, e * 1.5));
           camera.lookAt(look);
           // the lens widens as it speeds up, for a rush through the door
           camera.fov = flight.fromFov + (46 - flight.fromFov) * e * e;
@@ -299,27 +307,34 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
           const ty = !still && p.inside ? -(p.y / host.clientHeight - 0.5) * 0.5 : 0;
           cam.x = step(cam.x, tx);
           cam.y = step(cam.y, ty);
+          // follows hover even with "reduce motion" on: it is small and only
+          // answers the visitor's own pointer
+          const fa = hover.current >= 0 ? arches[hover.current]?.slot.position : null;
+          // eased about three times slower than the doors, so it drifts rather than jumps
+          const slow = (from: number, to: number) => { const d = to - from; if (Math.abs(d) > 1e-4) moving = true; return from + d * (1 - Math.exp(-dt / 420)); };
+          focus.x = slow(focus.x, fa ? fa.x - camTarget.x : 0);
+          focus.y = slow(focus.y, fa ? fa.y - camTarget.y : 0);
+          focus.d = slow(focus.d, fa ? 1 : 0);
           placeCamera();
         }
 
         arches.forEach((a, i) => {
           const going = flight?.i === i;
           const on = flight ? false : hover.current === i;
-          const r = rs[i];
-          const rel = on && r && p.inside ? Math.max(-1, Math.min(1, (p.x - (r.x + r.w / 2)) / (r.w / 2))) : 0;
-          const relY = on && r && p.inside ? Math.max(-1, Math.min(1, (p.y - (r.y + r.h / 2)) / (r.h / 2))) : 0;
-          // a small nudge forward on hover: the doors do most of the talking
-          a.z = step(a.z, on ? 0.12 : 0);
           a.open = step(a.open, going ? 1.5 : on ? 0.6 : 0); // hover: just ajar
           a.left.rotation.y = a.open;
           a.right.rotation.y = -a.open;
-          a.ry = step(a.ry, on && !still ? rel * 0.12 : 0);
-          a.rx = step(a.rx, on && !still ? relY * 0.04 : 0);
           // rise in on arrival, one after another
           const rise = ease((now - born - i * 140) / 900);
           if (rise < 1) moving = true;
-          a.body.position.set(0, -0.5 * (1 - rise), a.z);
-          a.body.rotation.set(a.rx, a.ry, 0);
+          a.body.position.set(0, -0.5 * (1 - rise), 0);
+          // pebbles drift up and down a little and turn slowly, all the time
+          const ts = now / 1000;
+          for (const f of a.floats) {
+            f.mesh.position.y = f.y + Math.sin(ts * f.speed + f.phase) * 0.035;
+            f.mesh.rotation.set(Math.sin(ts * 0.4 + f.phase) * 0.3, ts * 0.35 * f.speed + f.phase, 0);
+          }
+          if (a.floats.length) moving = true;
         });
 
         renderer.render(scene, camera);
@@ -344,8 +359,8 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
         ro.disconnect();
         kick.current = () => {};
         fly.current = () => {};
-        for (const g of [archGeo, step1, step2, leftLeafGeo, rightLeafGeo, lowPanel, highPanel, knobGeo, groundGeo]) g.dispose();
-        for (const m of [white, shadowMat]) m.dispose();
+        for (const g of [archGeo, ...rocks.flatMap(r => [r.rock, ...r.pebbles.map(p => p.geo)]), leftLeafGeo, rightLeafGeo, lowPanel, highPanel, knobGeo]) g.dispose();
+        for (const m of [white, stone]) m.dispose();
         renderer.dispose();
       };
     })().catch(err => { console.error('3D arches unavailable, showing flat ones', err); if (!disposed) setMode('flat'); });
@@ -368,7 +383,7 @@ export function Arches3D({ gates }: { gates: ArchGate[] }) {
         return <Link
           key={gate.slug}
           href={`/${gate.slug}/`}
-          className="arch-link"
+          className={`arch-link${column && i % 2 ? ' is-left' : ''}`}
           style={r ? { left: r.x, top: r.y, width: r.w, height: r.h } : undefined}
           onMouseEnter={() => { hover.current = i; kick.current(); }}
           onMouseLeave={() => { if (hover.current === i) hover.current = -1; kick.current(); }}
